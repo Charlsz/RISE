@@ -1,0 +1,27 @@
+# RL10A-3-3A (Centaur upper stage)
+#
+# Published: throat 4.9 in, area ratio 61, pc 475 psia (465 to 474 in other tables), O/F 5.0,
+# vacuum thrust 16,500 lbf, Isp 444.4 s, 37.2 lb/s (NASA TM-107318; NTRS 20140011176).
+# Estimated: chamber size, bell length fraction.
+# Computed: mass_flow_kg_s, the ideal flow through this throat at this pressure.
+
+name: nasa-rl10a-3-3a
+oxidizer: LOX
+fuel: LH2
+mixture_ratio: 5.0
+throat_area_m2: 0.012166
+exit_area_m2: 0.742126
+chamber_pressure_pa: 3275000.0
+ambient_pressure_pa: 101325.0
+mass_flow_kg_s: 16.85
+characteristic_length_m: 0.95
+contraction_ratio: 4.0
+convergent_half_angle_deg: 30.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "80_percent_bell"
+initial_chamber_pressure_pa: 3275000.0
+burn_time_s: 10.0
+time_step_s: 0.0005
+propellant_mass_kg: 168.5
+min_chamber_pressure_pa: 500000.0
+mass_flow_decay_model: "constant"

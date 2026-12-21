@@ -1,0 +1,28 @@
+# RS-25 (Space Shuttle Main Engine), 109 % power level
+#
+# Published: pc 2994 psia, O/F 6.03, area ratio 69, throat 93 in2, vacuum thrust
+# 512,300 lbf, sea level 418,000 lbf, Isp 452.3 / 366 s, 1134.3 lb/s (L3Harris RS-25
+# data sheet, https://www.l3harris.com). Bell length 80 % of a 15 deg cone.
+# Estimated: chamber size and convergent angle.
+# Computed: mass_flow_kg_s, the ideal flow through this throat at this pressure.
+
+name: nasa-rs25
+oxidizer: LOX
+fuel: LH2
+mixture_ratio: 6.03
+throat_area_m2: 0.06
+exit_area_m2: 4.14
+chamber_pressure_pa: 20643000.0
+ambient_pressure_pa: 101325.0
+mass_flow_kg_s: 533.64
+characteristic_length_m: 0.8
+contraction_ratio: 2.7
+convergent_half_angle_deg: 30.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "80_percent_bell"
+initial_chamber_pressure_pa: 20643000.0
+burn_time_s: 10.0
+time_step_s: 0.0005
+propellant_mass_kg: 5336.4
+min_chamber_pressure_pa: 500000.0
+mass_flow_decay_model: "constant"

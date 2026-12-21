@@ -1,0 +1,29 @@
+# Raptor, booster version of 2019 (Super Heavy)
+#
+# Published: pc 3669.5 psi, O/F 3.6, area ratio 34.34 (exhaust-plume report by Sierra
+# Engineering, June 2019, in the FAA/KSC environmental assessment); exit diameter 1.3 m,
+# 185 t of thrust, 330 s at sea level (SpaceX statements via Wikipedia).
+# The report's throat diameter, 221.6 mm, matches the exit diameter and area ratio.
+# Estimated: chamber size, bell length fraction.
+# Computed: mass_flow_kg_s, the ideal flow through this throat at this pressure.
+
+name: spacex-raptor
+oxidizer: LOX
+fuel: CH4
+mixture_ratio: 3.6
+throat_area_m2: 0.038569
+exit_area_m2: 1.3244595
+chamber_pressure_pa: 25300000.0
+ambient_pressure_pa: 101325.0
+mass_flow_kg_s: 528.51
+characteristic_length_m: 1.0
+contraction_ratio: 2.5
+convergent_half_angle_deg: 30.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "80_percent_bell"
+initial_chamber_pressure_pa: 25300000.0
+burn_time_s: 10.0
+time_step_s: 0.0005
+propellant_mass_kg: 5285.1
+min_chamber_pressure_pa: 500000.0
+mass_flow_decay_model: "constant"

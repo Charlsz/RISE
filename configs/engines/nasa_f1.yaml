@@ -1,0 +1,30 @@
+# F-1 (Saturn V first stage)
+#
+# Published: O/F 2.27, area ratio 16, chamber pressure 982 psia at the nozzle end,
+# sea-level thrust 1,522,000 lbf, vacuum 1,746,000 lbf, Isp 263 to 265 s at sea level and
+# 304 s in vacuum, 5683 lb/s (Purdue AAE propulsion pages; NASA figures via Wikipedia).
+# Commonly quoted but not traced to a primary source: throat diameter 35 in.
+# Estimated: chamber size, bell length fraction.
+# The turbine exhaust that films the nozzle extension is not modelled.
+# Computed: mass_flow_kg_s, the ideal flow through this throat at this pressure.
+
+name: nasa-f1
+oxidizer: LOX
+fuel: RP1
+mixture_ratio: 2.27
+throat_area_m2: 0.6207
+exit_area_m2: 9.9312
+chamber_pressure_pa: 6771000.0
+ambient_pressure_pa: 101325.0
+mass_flow_kg_s: 2322.13
+characteristic_length_m: 1.22
+contraction_ratio: 1.3
+convergent_half_angle_deg: 20.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "80_percent_bell"
+initial_chamber_pressure_pa: 6771000.0
+burn_time_s: 10.0
+time_step_s: 0.0005
+propellant_mass_kg: 23221.3
+min_chamber_pressure_pa: 500000.0
+mass_flow_decay_model: "constant"

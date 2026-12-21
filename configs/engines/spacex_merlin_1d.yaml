@@ -1,0 +1,30 @@
+# Merlin 1D, 2013 rating (Falcon 9 v1.1 first stage)
+#
+# Published: chamber pressure 9.7 MPa, area ratio 16; nine engines give 5885 kN at sea level
+# and 6672 kN in vacuum, Isp 282 / 311 s (SpaceX figures via Wikipedia). Later versions
+# reach 845 / 914 kN at a chamber pressure that was not published with them.
+# Third-party estimates: exit diameter 0.92 m (gives the throat), O/F 2.36.
+# Estimated: chamber size, bell length fraction.
+# The gas-generator exhaust is not modelled.
+# Computed: mass_flow_kg_s, the ideal flow through this throat at this pressure.
+
+name: spacex-merlin-1d
+oxidizer: LOX
+fuel: RP1
+mixture_ratio: 2.36
+throat_area_m2: 0.04155
+exit_area_m2: 0.6648
+chamber_pressure_pa: 9700000.0
+ambient_pressure_pa: 101325.0
+mass_flow_kg_s: 222.21
+characteristic_length_m: 1.1
+contraction_ratio: 2.2
+convergent_half_angle_deg: 30.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "80_percent_bell"
+initial_chamber_pressure_pa: 9700000.0
+burn_time_s: 10.0
+time_step_s: 0.0005
+propellant_mass_kg: 2222.1
+min_chamber_pressure_pa: 500000.0
+mass_flow_decay_model: "constant"
