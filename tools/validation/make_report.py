@@ -61,7 +61,7 @@ def main() -> int:
     py = None
     if a.python:
         subprocess.run([a.python, "tools/py/build_rise_py.py"], cwd=ROOT, check=True, capture_output=True)
-        c, pout = run([a.python, "-m", "pytest", "-q", "crates/rise-py/tests"], env)
+        c, pout = run([a.python, "-m", "pytest", "-q", "-o", "addopts=", "crates/rise-py/tests"], env)
         py = (c, (re.findall(r"(\d+ passed[^\n=]*)", pout) or [pout.strip().splitlines()[-1]])[0].strip())
 
     _, rustc = run(["rustc", "--version"])
