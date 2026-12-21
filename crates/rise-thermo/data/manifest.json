@@ -1,0 +1,79 @@
+{
+  "generator": "tools/thermo_tables/gen_tables.py",
+  "rocketcea_version": "1.2.3",
+  "python": "3.11.9",
+  "pc_pa": {
+    "min": 100000.00000000001,
+    "max": 29999999.999999948,
+    "n": 24,
+    "spacing": "log"
+  },
+  "eps": {
+    "min": 1.5,
+    "max": 299.99999999999994,
+    "n": 18,
+    "spacing": "log"
+  },
+  "pairs": [
+    {
+      "oxidizer": "LOX",
+      "fuel": "LH2",
+      "file": "lox_lh2.bin",
+      "mr": {
+        "min": 1.0,
+        "max": 8.0,
+        "n": 71
+      },
+      "failed_points": 0,
+      "bytes": 266758
+    },
+    {
+      "oxidizer": "LOX",
+      "fuel": "RP1",
+      "file": "lox_rp1.bin",
+      "mr": {
+        "min": 1.0,
+        "max": 4.0,
+        "n": 61
+      },
+      "failed_points": 0,
+      "bytes": 229238
+    },
+    {
+      "oxidizer": "LOX",
+      "fuel": "CH4",
+      "file": "lox_ch4.bin",
+      "mr": {
+        "min": 1.0,
+        "max": 5.0,
+        "n": 81
+      },
+      "failed_points": 0,
+      "bytes": 304278
+    },
+    {
+      "oxidizer": "N2O4",
+      "fuel": "MMH",
+      "file": "n2o4_mmh.bin",
+      "mr": {
+        "min": 0.5,
+        "max": 4.0,
+        "n": 71
+      },
+      "failed_points": 0,
+      "bytes": 266759
+    },
+    {
+      "oxidizer": "N2O",
+      "fuel": "Ethanol",
+      "file": "n2o_ethanol.bin",
+      "mr": {
+        "min": 1.0,
+        "max": 9.0,
+        "n": 81
+      },
+      "failed_points": 0,
+      "bytes": 304282
+    }
+  ]
+}
