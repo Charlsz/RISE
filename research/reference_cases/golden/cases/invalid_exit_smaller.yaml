@@ -1,0 +1,11 @@
+name: bad-exit
+throat_area_m2: 0.0048
+exit_area_m2: 0.0008
+chamber_pressure_pa: 2000000.0
+ambient_pressure_pa: 101325.0
+mass_flow_kg_s: 1.0
+characteristic_length_m: 0.762
+contraction_ratio: 5.0
+convergent_half_angle_deg: 30.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "conical"

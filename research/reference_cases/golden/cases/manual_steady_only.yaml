@@ -1,0 +1,17 @@
+# Steady point only: no transient fields.
+name: manual-steady
+throat_area_m2: 0.002
+exit_area_m2: 0.002
+chamber_pressure_pa: 1000000.0
+ambient_pressure_pa: 101325.0
+mass_flow_kg_s: 3.0
+characteristic_length_m: 1.2
+contraction_ratio: 6.0
+convergent_half_angle_deg: 25.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "conical"
+gamma: 1.25
+molecular_weight_kg_per_kmol: 24.0
+chamber_temperature_k: 2900.0
+exit_velocity_m_s: 1100.0
+exit_pressure_pa: 550000.0

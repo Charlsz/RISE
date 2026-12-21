@@ -1,0 +1,87 @@
+{
+ "meta": {
+  "generator": "tools/golden/export_golden.py",
+  "rise_version": "1.0.0",
+  "rocketcea_version": "1.2.3",
+  "python": "3.11.9",
+  "stride": 50
+ },
+ "config": "research/reference_cases/golden/cases/manual_thermo_min_pressure.yaml",
+ "resolved": {
+  "exit_velocity_m_s": 2850.0,
+  "exit_pressure_pa": 60000.0,
+  "gamma": 1.22,
+  "molecular_weight_kg_per_kmol": 21.5,
+  "chamber_temperature_k": 3300.0
+ },
+ "steady": {
+  "expansion_ratio": 8.0,
+  "thrust_n": 1473.4499999999998,
+  "specific_impulse_s": 261.3044963499701
+ },
+ "geometry": {
+  "throat_diameter_m": 0.025231325220201602,
+  "throat_radius_m": 0.012615662610100801,
+  "chamber_volume_m3": 0.0005,
+  "chamber_diameter_m": 0.050462650440403205,
+  "chamber_length_m": 0.25,
+  "converging_length_m": 0.021850968611841583,
+  "diverging_length_m": 0.086086543137778,
+  "exit_diameter_m": 0.07136496464611085,
+  "expansion_ratio": 8.0
+ },
+ "console": "RISE - Rocket Integrated Simulation Environment\nEngine: manual-min-pressure\nExpansion ratio: 8.000\nThrust: 1473.450 N\nSpecific impulse: 261.304 s\n\nGeometry:\n  Throat diameter:    0.025231 m\n  Chamber diameter:   0.050463 m\n  Chamber length:     0.250000 m\n  Nozzle exit diameter: 0.071365 m\n  Expansion ratio:    8.000\n\nTransient (0D chamber pressure):\n  Initial pressure: 3000000.000 Pa\n  Peak pressure:    3000000.000 Pa\n  Final pressure:   2000054.676 Pa\n  Average thrust:   1473.923 N\n  Burn time:        0.006 s\n  Burn complete at: 0.006 s",
+ "transient": {
+  "inputs": {
+   "initial_chamber_pressure_pa": 3000000.0,
+   "mass_flow_in_kg_s": 0.575,
+   "ambient_pressure_pa": 101325.0,
+   "throat_area_m2": 0.0005,
+   "exit_area_m2": 0.004,
+   "chamber_volume_m3": 0.0005,
+   "gamma": 1.22,
+   "molecular_weight_kg_per_kmol": 21.5,
+   "chamber_temperature_k": 3300.0,
+   "burn_time_s": 2.0,
+   "time_step_s": 0.0001,
+   "propellant_mass_kg": null,
+   "min_chamber_pressure_pa": 2000000.0
+  },
+  "n_states": 63,
+  "indices": [
+   0,
+   50,
+   62
+  ],
+  "time_s": [
+   0.0,
+   0.005,
+   0.006200000000000003
+  ],
+  "chamber_pressure_pa": [
+   3000000.0,
+   2013245.0404708409,
+   2000054.676461098
+  ],
+  "mass_flow_kg_s": [
+   0.8662702403346638,
+   0.5813380883537485,
+   0.5775292817534746
+  ],
+  "thrust_n": [
+   2149.373373792603,
+   1309.0944999369563,
+   1297.862142694849
+  ],
+  "specific_impulse_s": [
+   253.0100625588446,
+   229.62625581375093,
+   229.15739702374816
+  ],
+  "remaining_propellant_kg": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ }
+}

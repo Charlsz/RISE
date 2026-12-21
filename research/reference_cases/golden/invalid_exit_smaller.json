@@ -1,0 +1,14 @@
+{
+ "meta": {
+  "generator": "tools/golden/export_golden.py",
+  "rise_version": "1.0.0",
+  "rocketcea_version": "1.2.3",
+  "python": "3.11.9",
+  "stride": 50
+ },
+ "config": "research/reference_cases/golden/cases/invalid_exit_smaller.yaml",
+ "error": {
+  "type": "ValueError",
+  "message": "Invalid engine config (research/reference_cases/golden/cases/invalid_exit_smaller.yaml):\n  - (): Value error, exit_area_m2 must be >= throat_area_m2"
+ }
+}

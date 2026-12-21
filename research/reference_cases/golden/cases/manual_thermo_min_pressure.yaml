@@ -1,0 +1,22 @@
+# Manual thermochemistry (no CEA). Inflow is lower than the initial outflow,
+# so chamber pressure decays until it crosses the minimum-pressure cutoff.
+name: manual-min-pressure
+throat_area_m2: 0.0005
+exit_area_m2: 0.004
+chamber_pressure_pa: 3000000.0
+ambient_pressure_pa: 101325.0
+mass_flow_kg_s: 0.575
+characteristic_length_m: 1.0
+contraction_ratio: 4.0
+convergent_half_angle_deg: 30.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "conical"
+gamma: 1.22
+molecular_weight_kg_per_kmol: 21.5
+chamber_temperature_k: 3300.0
+exit_velocity_m_s: 2850.0
+exit_pressure_pa: 60000.0
+initial_chamber_pressure_pa: 3000000.0
+burn_time_s: 2.0
+time_step_s: 0.0001
+min_chamber_pressure_pa: 2000000.0

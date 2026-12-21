@@ -1,0 +1,35 @@
+{
+ "meta": {
+  "generator": "tools/golden/export_golden.py",
+  "rise_version": "1.0.0",
+  "rocketcea_version": "1.2.3",
+  "python": "3.11.9",
+  "stride": 50
+ },
+ "config": "research/reference_cases/golden/cases/cea_lox_lh2_default_mr.yaml",
+ "resolved": {
+  "exit_velocity_m_s": 3365.017827457279,
+  "exit_pressure_pa": 32252.48574735497,
+  "gamma": null,
+  "molecular_weight_kg_per_kmol": null,
+  "chamber_temperature_k": null
+ },
+ "steady": {
+  "expansion_ratio": 5.999999999999999,
+  "thrust_n": 3033.469759044583,
+  "specific_impulse_s": 309.3278294876011
+ },
+ "geometry": {
+  "throat_diameter_m": 0.031915382432114614,
+  "throat_radius_m": 0.015957691216057307,
+  "chamber_volume_m3": 0.0006096000000000001,
+  "chamber_diameter_m": 0.07136496464611085,
+  "chamber_length_m": 0.1524,
+  "converging_length_m": 0.0341643403660035,
+  "diverging_length_m": 0.08632423754037649,
+  "exit_diameter_m": 0.07817640190446719,
+  "expansion_ratio": 5.999999999999999
+ },
+ "console": "RISE - Rocket Integrated Simulation Environment\nEngine: lox-lh2-default-mr\nExpansion ratio: 6.000\nThrust: 3033.470 N\nSpecific impulse: 309.328 s\n\nGeometry:\n  Throat diameter:    0.031915 m\n  Chamber diameter:   0.071365 m\n  Chamber length:     0.152400 m\n  Nozzle exit diameter: 0.078176 m\n  Expansion ratio:    6.000",
+ "transient": null
+}

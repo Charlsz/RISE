@@ -1,0 +1,35 @@
+{
+ "meta": {
+  "generator": "tools/golden/export_golden.py",
+  "rise_version": "1.0.0",
+  "rocketcea_version": "1.2.3",
+  "python": "3.11.9",
+  "stride": 50
+ },
+ "config": "research/reference_cases/golden/cases/manual_steady_only.yaml",
+ "resolved": {
+  "exit_velocity_m_s": 1100.0,
+  "exit_pressure_pa": 550000.0,
+  "gamma": null,
+  "molecular_weight_kg_per_kmol": null,
+  "chamber_temperature_k": null
+ },
+ "steady": {
+  "expansion_ratio": 1.0,
+  "thrust_n": 4197.35,
+  "specific_impulse_s": 142.6701948847636
+ },
+ "geometry": {
+  "throat_diameter_m": 0.050462650440403205,
+  "throat_radius_m": 0.025231325220201602,
+  "chamber_volume_m3": 0.0024,
+  "chamber_diameter_m": 0.12360774464742066,
+  "chamber_length_m": 0.2,
+  "converging_length_m": 0.07843008036413628,
+  "diverging_length_m": 0.0,
+  "exit_diameter_m": 0.050462650440403205,
+  "expansion_ratio": 1.0
+ },
+ "console": "RISE - Rocket Integrated Simulation Environment\nEngine: manual-steady\nExpansion ratio: 1.000\nThrust: 4197.350 N\nSpecific impulse: 142.670 s\n\nGeometry:\n  Throat diameter:    0.050463 m\n  Chamber diameter:   0.123608 m\n  Chamber length:     0.200000 m\n  Nozzle exit diameter: 0.050463 m\n  Expansion ratio:    1.000",
+ "transient": null
+}
