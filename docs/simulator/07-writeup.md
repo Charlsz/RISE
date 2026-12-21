@@ -36,7 +36,9 @@ and error messages.
 | Contour | Rao thrust-optimized parabolic bell, or a cone | Wall angles from a digitized chart |
 | Nozzle flow | Quasi-1D isentropic, constant γ | γ is calibrated to CEA's exit Mach number |
 | Thrust | F = F_vac − p_a·A_e, with F_vac from CEA's vacuum Isp | No boundary-layer or divergence loss |
-| Separation | Summerfield criterion, p_wall < 0.4 p_a | Post-separation thrust is an estimate |
+| Nozzle flow in 2D | Steady axisymmetric Euler equations, marched from the throat | Flat start line at Mach 1.1 |
+| Exhaust | Axisymmetric Euler equations with a turbulent mixing-layer model, solved to a steady state | One γ for exhaust and air; no afterburning |
+| Separation | Schmucker criterion, p_wall/p_a < (1.88 M − 1)^−0.64, on the 2D wall pressure | Post-separation thrust is an estimate |
 | Atmosphere | US Standard Atmosphere 1976 | — |
 | Feed system | Tanks (regulated or blowdown), lines, valves, injector; 0D chamber filling; RK4 | Constant c*, incompressible liquids, assumed discharge areas |
 | Heat transfer | Bartz gas side, 1D wall, Dittus–Boelter channels in counterflow | Constant coolant properties; no film cooling, radiation or deposits |
@@ -50,6 +52,26 @@ Choosing the γ whose area–Mach relation gives CEA's exit Mach number at the
 engine's own area ratio cut the worst error to 4.3%, over 120 cases against
 frozen CEA. The cost is that the temperature profile between throat and exit
 is approximate: up to 9.6% at the exit against equilibrium CEA.
+
+### Solving the exhaust
+
+A finite-volume solver (HLLC fluxes, second order) finds the steady jet behind
+the nozzle. Four problems had to be solved before it could be trusted:
+
+- **Wrong numerics at strong shocks.** The gas behind the Mach disk stalled on
+  the axis and pushed the disk upstream. This is a known weakness of HLLC at
+  grid-aligned shocks; a more diffusive flux next to them fixes it.
+- **No steady state without turbulence.** An inviscid shear layer rolls up for
+  ever. The mixing layer now has Goertler's eddy viscosity, reduced at high
+  speed so that the core length follows Lau, Morris and Fisher.
+- **Air flowing back in.** The outlet let air return at the speed it left with,
+  which trapped a large vortex and raised the pressure at the lip by 24%. Now
+  still air enters there.
+- **Near vacuum.** Pressure ratios above 100 are solved at 100, and gas that
+  only exists because of that artificial atmosphere is not shown.
+
+Afterwards the Mach disk lands within 4–9% of the measured correlation, at the
+same place on two grids.
 
 ### Optimizing a function that isn't unimodal
 
@@ -92,7 +114,7 @@ Reference laptop: Intel i5-1135G7, 8 GB RAM, Iris Xe, Windows 11.
 |---|---|---|
 | CLI run with plots | 100 ms | 22 ms (tables), 32 ms (CEA) |
 | App private memory, idle / peak | 80 / 150 MB | 73 / 100 MB |
-| App CPU at 60 fps | 25% of one core | 23.5% |
+| App CPU at 60 fps | 25% of one core | 21.4%; **26.5% while editing constantly, not met** |
 | Parameter change to updated result | 50 ms | 31 ms median, 34 ms p99 |
 | Both programs plus CEA files | 30 MB | 12.3 MB |
 | Frame interval, p99 | 16.7 ms | **19.4 ms, not met** |
@@ -101,7 +123,7 @@ The frame-interval budget is missed as written. The mean is 59.8 fps and 2 of
 656 frames missed a screen refresh.
 
 Three choices account for most of the result: OpenGL instead of wgpu (57 MB
-against 274 MB for the same test window), one worker thread that drops
+against 274 MB for the same test window), worker threads that drop
 outdated jobs instead of queueing them, and drawing only when something moves.
 
 ## 5. Example: the bundled engine
@@ -131,12 +153,19 @@ uses the choked flow.
   be the most useful addition.
 - Performance is ideal: no boundary-layer, divergence or combustion losses,
   so real engines will deliver less.
-- The plume in the 3D view is illustrative, not a flow solution.
+- The exhaust solution is checked against exact solutions and cold-jet
+  measurements, not against a hot rocket plume.
 - Coolant properties are constant, which is poor for hydrogen or for methane
   near its critical point.
 
 ## References
 
+- J. Östlund, *Flow Processes in Rocket Engine Nozzles*, KTH 2002 (Schmucker's
+  criterion). https://www.diva-portal.org/smash/get/diva2:7328/fulltext01.pdf
+- J. C. Lau, P. J. Morris, M. J. Fisher, "Measurements in subsonic and supersonic
+  free jets using a laser velocimeter", *J. Fluid Mech.* 93, 1979.
+- H. Ashkenas, F. S. Sherman, "The structure and utilization of supersonic free
+  jets in low density wind tunnels", 1966 (Mach disk position).
 - G. P. Sutton, O. Biblarz, *Rocket Propulsion Elements*, ch. 3.
 - D. R. Bartz, "A Simple Equation for Rapid Estimation of Rocket Nozzle
   Convective Heat Transfer Coefficients", *Jet Propulsion*, 1957.

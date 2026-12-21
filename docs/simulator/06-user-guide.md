@@ -32,13 +32,19 @@ hashes, and puts the files in `vendor/cea/`. Then either set
 - **Left panel:** every input, in engineering units, with the same validation
   as the CLI (errors appear in red under the panel). Also the feed-system and
   cooling-jacket settings.
-- **Top bar:** load/save a config (or pick an example), *Export all* (CSV,
+- **Top bar:** choose an engine (NASA RS-25, F-1, J-2, RL10A-3-3A; SpaceX Merlin
+  1D, Merlin Vacuum, Raptor, or your own files in `configs/engines`), load/save
+  a config, *Export all* (CSV,
   JSON, SVG plots, STL, glTF into `output/app/`), and the thermochemistry
   source.
 - **Tabs:**
   - *3D engine:* drag to orbit, wheel to zoom, double-click to reset. Colour by
-    Mach, pressure, temperature, wall temperature or heat flux; cutaway; flow
-    and plume particles; altitude slider. The overlay shows pc(t), thrust, Isp
+    Mach, pressure, temperature, wall temperature or heat flux; cutaway;
+    exhaust; altitude slider. The points move with the computed gas velocity,
+    slowed by the factor shown at the bottom. The glow shows where the exhaust
+    is hot and dense; its exposure adapts, so don't compare brightness between
+    engines. After a change, a coarse exhaust appears at once and is refined
+    within a few seconds. The overlay shows pc(t), thrust, Isp
     and the exit state.
   - *Transient:* the 1.x model (chamber pressure, thrust, Isp, mass flow).
   - *Nozzle flow:* contour (to scale) and M, p, T, u along the axis.
@@ -53,6 +59,19 @@ Hover any plot for a readout. The app uses no CPU when nothing moves.
 
 Options for scripts: `--tab`, `--time`, `--altitude`, `--screenshot SECONDS
 OUT.png` and `--bench SECONDS OUT.json` (see `rise-app --help`).
+
+### The real engines
+
+Each file in `configs/engines` lists its sources and which inputs are
+estimates. Only the thrust chamber is modelled: no turbopumps or turbine
+exhaust. Predictions are for an ideal engine, so they come out 2–5% above the
+published Isp for engines that burn everything in the main chamber and 6–11%
+above it for gas-generator engines (F-1, J-2, Merlin). SpaceX publishes little;
+several Merlin and Raptor inputs are third-party estimates.
+
+| RS-25 at 25 km | F-1 at sea level |
+|---|---|
+| ![RS-25 at 25 km: a wide, under-expanded plume](img/app-3d-25km.png) | ![F-1 at sea level with shock diamonds](img/app-3d-f1.png) |
 
 ## CLI
 

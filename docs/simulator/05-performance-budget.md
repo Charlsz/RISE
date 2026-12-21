@@ -58,6 +58,25 @@ editing. **Proposed change** (needs your agreement, per the rule below):
 "steady 60 fps: ≤ 1% of frames miss a vsync during 3D playback". Under that
 definition B12 passes. Until then it stays marked as not met.
 
+### Status (2026-12-21, with the solved exhaust)
+
+Same laptop and tool. Values not listed did not change.
+
+| # | Measured | Status |
+|---|---|---|
+| B3 | 72.5 MB private, idle | ✅ |
+| B4 | 83.4 MB peak private during 3D playback with edits | ✅ |
+| B5 | 0.26% of one core | ✅ |
+| B6 | 21.4% of one core at 60 fps once the exhaust is solved, the same as before this change. **26.5% over the whole benchmark**, which edits the engine every 0.5 s and so keeps starting new solutions | ❌ by 1.5 points during constant editing |
+| B8 | 32 ms median, 33 ms p99 (20 edits) | ✅ |
+| B9 | `rise-app.exe` 7.62 MB, `rise.exe` 1.86 MB | ✅ |
+| B10 | 12.5 MB | ✅ |
+| B11 | 0 child processes (two worker threads) | ✅ |
+| B12 | 60.0 fps mean, p99 19.6 ms, no missed vsync in 1140 frames | ❌ as written |
+
+A new exhaust solution takes 1.7–2.4 s on one of the eight logical cores, then
+stops. It never blocks the window.
+
 ### Status (2026-12-20, after Phase 1)
 
 | # | Measured | Status |
