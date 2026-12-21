@@ -1,0 +1,23 @@
+[package]
+name = "rise-cli"
+description = "The `rise` command-line simulator."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "rise"
+path = "src/main.rs"
+
+[dependencies]
+rise-core.workspace = true
+rise-thermo.workspace = true
+rise-io.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
