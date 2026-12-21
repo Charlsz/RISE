@@ -125,6 +125,9 @@ pub struct AxialProfile {
     pub temperature_k: Vec<f64>,
     pub velocity_m_s: Vec<f64>,
     pub density_kg_m3: Vec<f64>,
+    /// Pressure on the wall. Equal to `pressure_pa` in quasi-1D flow;
+    /// [`crate::engine::EngineModel`] replaces it with the 2D solution.
+    pub wall_pressure_pa: Vec<f64>,
 }
 
 impl AxialProfile {
@@ -157,6 +160,7 @@ pub fn axial_flow(contour: &Contour, gas: &Gas) -> Result<AxialProfile, CoreErro
         temperature_k: Vec::with_capacity(n),
         velocity_m_s: Vec::with_capacity(n),
         density_kg_m3: Vec::with_capacity(n),
+        wall_pressure_pa: Vec::with_capacity(n),
     };
     for k in 0..n {
         let ar = ((contour.r_m[k] / rt).powi(2)).max(1.0);
@@ -170,6 +174,7 @@ pub fn axial_flow(contour: &Contour, gas: &Gas) -> Result<AxialProfile, CoreErro
         p.area_ratio.push(ar);
         p.mach.push(m);
         p.pressure_pa.push(ps);
+        p.wall_pressure_pa.push(ps);
         p.temperature_k.push(t);
         p.velocity_m_s.push(m * (g * r * t).sqrt());
         p.density_kg_m3.push(ps / (r * t));
@@ -198,9 +203,14 @@ impl ExpansionState {
     }
 }
 
-/// Summerfield criterion: the boundary layer separates where the wall
-/// pressure drops below this fraction of ambient pressure.
-pub const SUMMERFIELD_RATIO: f64 = 0.4;
+/// Wall-to-ambient pressure ratio at which the boundary layer separates from
+/// the wall at Mach number `mach` (Schmucker 1973): (1.88·M − 1)^−0.64.
+///
+/// The older Summerfield rule (a fixed 0.4) predicts separation in engines that
+/// are known to run full at sea level, such as the RS-25.
+pub fn separation_pressure_ratio(mach: f64) -> f64 {
+    (1.88 * mach.max(1.0) - 1.0).powf(-0.64)
+}
 
 /// Exhaust state at one ambient pressure.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -209,7 +219,7 @@ pub struct Plume {
     pub state: ExpansionState,
     /// pₑ/pₐ (∞ in vacuum).
     pub exit_to_ambient: f64,
-    /// Station index where the flow separates (Summerfield), if it does.
+    /// Station index where the flow separates (Schmucker), if it does.
     pub separation_index: Option<usize>,
     pub separation_x_m: Option<f64>,
     /// Mach number the jet reaches when it has expanded (or been compressed)
@@ -243,7 +253,11 @@ pub fn plume(
         ExpansionState::Ideal
     };
     let separation_index = if pa > 0.0 {
-        (contour.throat_index..n).find(|&k| profile.pressure_pa[k] < SUMMERFIELD_RATIO * pa)
+        (contour.throat_index + 1..n).find(|&k| {
+            let pw = profile.wall_pressure_pa[k];
+            let m = mach_from_pressure_ratio(gas.chamber_pressure_pa / pw, g);
+            m > 1.0 && pw < separation_pressure_ratio(m) * pa
+        })
     } else {
         None
     };
@@ -279,7 +293,7 @@ pub struct Performance {
 }
 
 /// Thrust from the axial profile (momentum + pressure at the exit). If the
-/// flow separates inside the nozzle (Summerfield), the estimate uses the
+/// flow separates inside the nozzle (Schmucker), the estimate uses the
 /// separation station as the effective exit and ambient pressure downstream.
 pub fn performance(
     profile: &AxialProfile,
@@ -442,7 +456,12 @@ mod tests {
         let k = sl
             .separation_index
             .expect("ε = 100 at 7 MPa separates at sea level");
-        assert!(p.pressure_pa[k] < 0.4 * 101_325.0 && p.pressure_pa[k - 1] >= 0.4 * 101_325.0);
+        // the first station where the wall pressure is below Schmucker's limit
+        let limit = |k: usize| separation_pressure_ratio(p.mach[k]) * 101_325.0;
+        assert!(p.wall_pressure_pa[k] < limit(k) && p.wall_pressure_pa[k - 1] >= limit(k - 1));
+        // Mach 3 and 4: 0.3745 and 0.3012 by hand
+        assert!((separation_pressure_ratio(3.0) - 0.3745).abs() < 1e-4);
+        assert!((separation_pressure_ratio(4.0) - 0.3012).abs() < 1e-4);
         assert!(sl.boundary_angle_deg < 0.0);
         let vac = plume(&p, &c, &gas, 0.0);
         assert_eq!(vac.state, ExpansionState::UnderExpanded);

@@ -7,10 +7,11 @@
 //!   and the measured error against NASA CEA in rise-thermo/tests/nozzle_flow_vs_cea.rs.
 //! - Thrust anchored to the source's vacuum Isp: F(pₐ) = F_vac − pₐ·Aₑ for a
 //!   nozzle running full, so thrust doesn't inherit the constant-γ error.
-//!   Separated flow (Summerfield) uses the profile-based estimate instead.
+//!   Separated flow (Schmucker, on the 2D wall pressure) uses the profile-based estimate instead.
 
 use crate::atmosphere::standard_atmosphere;
 use crate::constants::STANDARD_GRAVITY_M_S2;
+use crate::jet::{march_nozzle, JetInput, NozzleField};
 use crate::nozzle::{build_contour, Contour, ContourInput, NozzleKind};
 use crate::performance::{
     axial_flow, effective_gamma, effective_gamma_from_mach, performance, plume, AxialProfile, Gas,
@@ -56,7 +57,17 @@ pub struct EngineModel {
     pub mass_flow_kg_s: f64,
     /// Vacuum thrust from the source's vacuum Isp, N.
     pub vacuum_thrust_n: f64,
+    /// 2D flow between the throat and the exit; `None` when there is no
+    /// divergent part or no fully supersonic solution.
+    pub field: Option<NozzleField>,
 }
+
+/// Cells across the nozzle radius in the 2D solution.
+const FIELD_CELLS: usize = 32;
+
+/// Length of the solved exhaust region, exit radii. The last few radii feel the
+/// outlet boundary, so less than this should be shown.
+pub const JET_LENGTH: f64 = 14.0;
 
 impl EngineModel {
     /// Build from a validated request and its resolved thermochemistry.
@@ -96,7 +107,15 @@ impl EngineModel {
             chamber_temperature_k: resolved.chamber_temperature_k,
             chamber_pressure_pa: pc,
         };
-        let profile = axial_flow(&contour, &gas)?;
+        let mut profile = axial_flow(&contour, &gas)?;
+        let field = march_nozzle(&contour, &gas, FIELD_CELLS).ok();
+        if let Some(f) = &field {
+            for k in contour.throat_index + 1..profile.len() {
+                if let Some(s) = f.sample(profile.x_m[k], profile.r_m[k]) {
+                    profile.wall_pressure_pa[k] = s.p;
+                }
+            }
+        }
         // c* with the chamber γ (throat conditions are close to the chamber's)
         let chamber_gas = Gas {
             gamma: resolved.gamma,
@@ -113,6 +132,7 @@ impl EngineModel {
             exit_area_m2: request.exit_area_m2,
             mass_flow_kg_s,
             vacuum_thrust_n: mass_flow_kg_s * resolved.exit_velocity_m_s,
+            field,
         })
     }
 
@@ -131,6 +151,46 @@ impl EngineModel {
 
     pub fn plume(&self, ambient_pressure_pa: f64) -> Plume {
         plume(&self.profile, &self.contour, &self.gas, ambient_pressure_pa)
+    }
+
+    /// Conditions for the free-jet solver at an ambient pressure and air
+    /// density: the 2D exit flow, or the flow where it leaves the wall when the
+    /// nozzle is separated (the wall further downstream is then ignored).
+    ///
+    /// With the chamber at a fraction of its design pressure, divide both
+    /// ambient values by that fraction: the flow only depends on the ratios.
+    pub fn jet_input(&self, ambient_pressure_pa: f64, air_density_kg_m3: f64) -> JetInput {
+        let p = &self.profile;
+        let end = p.len() - 1;
+        let k = self
+            .plume(ambient_pressure_pa)
+            .separation_index
+            .unwrap_or(end);
+        let (inlet, x, r) = match &self.field {
+            Some(f) => {
+                let i = f
+                    .x_m
+                    .partition_point(|x| *x < p.x_m[k] * (1.0 - 1e-9))
+                    .min(f.x_m.len() - 1);
+                (f.section(i).to_vec(), f.x_m[i], f.r_wall_m[i])
+            }
+            None => (
+                vec![crate::jet::isentropic(&self.gas, p.mach[end].max(1.01)); 2],
+                p.x_m[end],
+                p.r_m[end],
+            ),
+        };
+        JetInput {
+            gamma: self.gas.gamma,
+            inlet,
+            inlet_radius_m: r,
+            inlet_x_m: x,
+            ambient_pressure_pa,
+            ambient_density_kg_m3: air_density_kg_m3,
+            length: JET_LENGTH,
+            resolution: 12,
+            max_iterations: 2000,
+        }
     }
 
     /// Thrust at an ambient pressure (anchored to the vacuum Isp unless separated).
