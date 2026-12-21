@@ -21,6 +21,7 @@ pub mod geometry;
 pub mod nozzle;
 pub mod performance;
 pub mod simulation;
+pub mod thermal;
 pub mod thrust;
 pub mod transient;
 
