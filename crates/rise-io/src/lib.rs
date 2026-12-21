@@ -6,7 +6,11 @@
 //! - [`plot`]: SVG line plots written directly, with no browser or plotting library
 //!   (replaces Plotly + kaleido, which started a hidden Chromium; see
 //!   docs/simulator/01-baseline.md).
+//! - [`report`]: nozzle summary text, CSV/JSON export and nozzle plots.
+//! - [`mesh`]: the chamber as a 3D mesh, with STL and glTF export.
 
 pub mod config;
+pub mod mesh;
 pub mod plot;
 pub mod presenter;
+pub mod report;
