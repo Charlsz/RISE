@@ -14,3 +14,6 @@ target-*/
 
 # NASA CEA files (tools/cea/fetch_cea.py), not redistributed in git
 vendor/
+
+# Built docs site (mkdocs)
+/site/
