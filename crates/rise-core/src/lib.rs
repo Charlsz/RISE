@@ -15,6 +15,7 @@ pub mod atmosphere;
 pub mod constants;
 pub mod engine;
 pub mod error;
+pub mod feed;
 pub mod flow;
 pub mod geometry;
 pub mod nozzle;
