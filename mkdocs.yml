@@ -1,0 +1,25 @@
+# Docs site: `pip install "mkdocs<2"`, then `mkdocs serve` (or `mkdocs build --strict`).
+site_name: RISE
+site_description: Rocket Integrated Simulation Environment
+repo_url: https://github.com/Charlsz/RISE
+docs_dir: docs
+site_dir: site
+theme:
+  name: readthedocs
+hooks:
+  - tools/docs/repo_links.py
+nav:
+  - Home: index.md
+  - User guide: simulator/06-user-guide.md
+  - Write-up: simulator/07-writeup.md
+  - Validation report: simulator/validation-report.md
+  - Performance budget: simulator/05-performance-budget.md
+  - Design:
+      - Overview: simulator/README.md
+      - Baseline: simulator/01-baseline.md
+      - "ADR-001: language and UI": simulator/02-adr-001-language-and-ui.md
+      - "ADR-002: thermochemistry tables": simulator/02b-adr-002-thermo-tables.md
+      - "ADR-003: NASA CEA": simulator/02c-adr-003-cea-c-api.md
+      - Architecture: simulator/03-architecture.md
+      - Roadmap: simulator/04-roadmap.md
+  - Research log: simulator/research-log.md

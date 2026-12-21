@@ -1,0 +1,22 @@
+[package]
+name = "rise-app"
+description = "RISE desktop simulator: parameters, plots, 3D engine view, feed system and thermal views (egui + OpenGL 3.3)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "rise-app"
+path = "src/main.rs"
+
+[dependencies]
+rise-core.workspace = true
+rise-thermo.workspace = true
+rise-io.workspace = true
+# glow (OpenGL 3.3) renderer only: see ADR-001 for the wgpu measurements.
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+
+[lints]
+workspace = true

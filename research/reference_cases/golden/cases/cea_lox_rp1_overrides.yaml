@@ -1,0 +1,20 @@
+# CEA with two manual overrides (gamma and exit pressure win over CEA).
+name: lox-rp1-overrides
+oxidizer: LOX
+fuel: RP1
+mixture_ratio: 2.6
+throat_area_m2: 0.0012
+exit_area_m2: 0.0144
+chamber_pressure_pa: 7000000.0
+ambient_pressure_pa: 101325.0
+mass_flow_kg_s: 4.5
+characteristic_length_m: 1.0
+contraction_ratio: 4.0
+convergent_half_angle_deg: 30.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "80_percent_bell"
+gamma: 1.2
+exit_pressure_pa: 70000.0
+initial_chamber_pressure_pa: 1000000.0
+burn_time_s: 1.0
+time_step_s: 0.0001

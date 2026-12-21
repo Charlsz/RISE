@@ -1,0 +1,21 @@
+# Manual thermochemistry. Propellant runs out before burn_time_s.
+name: manual-depletion
+throat_area_m2: 0.001
+exit_area_m2: 0.01
+chamber_pressure_pa: 2500000.0
+ambient_pressure_pa: 0.0
+mass_flow_kg_s: 2.0
+characteristic_length_m: 0.9
+contraction_ratio: 3.5
+convergent_half_angle_deg: 35.0
+divergent_half_angle_deg: 12.0
+nozzle_length_method: "80_percent_bell"
+gamma: 1.18
+molecular_weight_kg_per_kmol: 18.0
+chamber_temperature_k: 3100.0
+exit_velocity_m_s: 3200.0
+exit_pressure_pa: 15000.0
+initial_chamber_pressure_pa: 500000.0
+burn_time_s: 5.0
+time_step_s: 0.0002
+propellant_mass_kg: 6.0

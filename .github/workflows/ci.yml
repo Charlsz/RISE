@@ -32,3 +32,61 @@ jobs:
 
       - name: Run tests
         run: pytest tests/
+
+      - name: Build the docs site (fails on broken links)
+        run: |
+          pip install "mkdocs<2"
+          mkdocs build --strict
+
+  # RISE 2.x (Rust). Windows is the reference platform (docs/simulator/01-baseline.md);
+  # Linux checks the parity tests hold with a different libm.
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install window-system headers for rise-app (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run tests (includes golden parity with RISE 1.x and CEA table accuracy)
+        # rise-py is a Python extension: its test binary can't link without libpython,
+        # so it is tested from Python below.
+        run: cargo test --workspace --release --exclude rise-py
+
+      - name: Test the Python module (rise-py)
+        shell: bash
+        run: |
+          python tools/py/build_rise_py.py
+          python -m pip install pytest
+          python -m pytest -q -o addopts= crates/rise-py/tests
+
+      - name: Check binary size budget (B9, docs/simulator/05-performance-budget.md)
+        shell: bash
+        run: |
+          cargo build --release -p rise-cli -p rise-app
+          for n in rise rise-app; do
+            f=target/release/$n; [ -f "$f.exe" ] && f="$f.exe"
+            size=$(wc -c < "$f")
+            echo "$n binary: $size bytes"
+            test "$size" -le 15728640
+          done

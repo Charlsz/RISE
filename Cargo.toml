@@ -1,0 +1,39 @@
+# RISE 2.x — Rust workspace. The Python package (RISE 1.x, src/rise/) is the
+# frozen reference implementation; see docs/simulator/ for the plan.
+[workspace]
+resolver = "2"
+members = ["crates/rise-core", "crates/rise-thermo", "crates/rise-io", "crates/rise-cli", "crates/rise-app",
+    "crates/rise-py"]
+exclude = ["research/spikes/gui-renderer", "research/spikes/cea-ffi"]
+
+[workspace.package]
+version = "2.0.0-alpha.1"
+edition = "2021"
+rust-version = "1.85"
+license-file = "LICENSE"
+repository = "https://github.com/Charlsz/RISE"
+
+[workspace.dependencies]
+rise-core = { path = "crates/rise-core" }
+rise-thermo = { path = "crates/rise-thermo" }
+rise-io = { path = "crates/rise-io" }
+saphyr = { version = "0.4.1", default-features = false }
+serde_json = "1"
+
+[workspace.lints.rust]
+# `deny`, not `forbid`: two modules opt out, each documented where it does:
+# rise-thermo::cea (the NASA CEA FFI, ADR-003) and rise-app::view3d (OpenGL calls).
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+# `!(x > 0.0)` is used on purpose: unlike `x <= 0.0` it also rejects NaN.
+neg_cmp_op_on_partial_ord = "allow"
+
+# Budget-driven release profile: see docs/simulator/05-performance-budget.md
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"
