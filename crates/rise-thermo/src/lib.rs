@@ -11,9 +11,14 @@
 //! documented in docs/simulator/research-log.md and enforced by
 //! `tests/accuracy.rs`.
 //!
-//! They implement [`rise_core::simulation::ThermoProvider`].
+//! The tables work without any NASA files. The `cea` module calls NASA CEA
+//! itself when its files are present; both implement
+//! [`rise_core::simulation::ThermoProvider`] (ADR-002 and ADR-003).
 
 #![deny(missing_docs)]
+
+#[cfg(feature = "cea")]
+pub mod cea;
 
 use rise_core::simulation::{ThermoPoint, ThermoProvider};
 

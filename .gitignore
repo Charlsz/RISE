@@ -11,3 +11,6 @@ demo_*.png
 # Rust build output
 target/
 target-*/
+
+# NASA CEA files (tools/cea/fetch_cea.py), not redistributed in git
+vendor/

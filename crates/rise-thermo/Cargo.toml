@@ -1,14 +1,20 @@
 [package]
 name = "rise-thermo"
-description = "Thermochemistry for RISE: pre-computed NASA CEA tables."
+description = "Thermochemistry for RISE: NASA CEA (C API, loaded at run time) and pre-computed CEA tables."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license-file.workspace = true
 repository.workspace = true
 
+[features]
+default = ["cea"]
+# NASA CEA C API, loaded at run time (ADR-003). No link-time dependency.
+cea = ["dep:libloading"]
+
 [dependencies]
 rise-core.workspace = true
+libloading = { version = "0.8", optional = true }
 
 [dev-dependencies]
 serde_json.workspace = true
