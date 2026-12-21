@@ -190,6 +190,71 @@ mypy src/
 
 ---
 
+## RISE 2.x (Rust, alpha)
+
+RISE 2.x is a Rust port of RISE that grows it into a full simulator that
+runs comfortably on small machines; the design is in
+[docs/simulator/](docs/simulator/README.md). The `rise` CLI gives the same results as the Python version, as a 1.8 MB program with no
+runtime to install.
+
+| `pressure_fed_test.yaml`, with plots | RISE 1.x (Python) | RISE 2.x (Rust) |
+|---|---|---|
+| Time | 13.8 s | 17 ms |
+| Peak RAM | 750 MB (13 processes) | 5 MB (1 process) |
+| Install | 360 MB | 1.8 MB |
+
+Build and run it ([Rust](https://rustup.rs) 1.85 or newer):
+
+```powershell
+cargo build --release
+.\target\release\rise.exe --config configs/engines/pressure_fed_test.yaml
+```
+
+Differences from 1.x: plots are SVG files, and thermochemistry comes from
+NASA CEA 3.3.4 called directly (`python tools/cea/fetch_cea.py` downloads it) or,
+without it, from built-in tables. The tables cover LOX/LH2, LOX/RP1, LOX/CH4, N2O4/MMH and N2O/Ethanol, and agree with CEA
+to within 0.15% on Isp. See
+[ADR-002](docs/simulator/02b-adr-002-thermo-tables.md) for the details and
+the known limits.
+
+### Desktop app
+
+```powershell
+.\target\release\rise-app.exe --config configs/engines/pressure_fed_test.yaml
+```
+
+Parameter panel, live plots, a 3D engine with cutaway, flow colouring and
+plume, an altitude slider, a timeline, an animated feed-system diagram and wall
+heat transfer. On the reference laptop (i5-1135G7,
+8 GB, Iris Xe): 73 MB private RAM idle, 60 fps at 23.5% of one core, 34 ms
+from an edit to new results, 7.5 MB program. Guide:
+[docs/simulator/06-user-guide.md](docs/simulator/06-user-guide.md).
+
+![RISE 3D view](docs/simulator/img/app-3d.png)
+
+### Studies and Python
+
+```powershell
+.\target\release\rise.exe study optimize --config configs/engines/pressure_fed_test.yaml --top-km 30
+python tools/py/build_rise_py.py
+```
+
+`rise study` runs sweeps, Monte Carlo, sensitivities and an expansion-ratio
+optimizer. The second command builds `import rise` for Python 3.9+; see the
+[example notebook](examples/notebooks/rise_research.ipynb).
+
+How well each model matches its reference is in the generated
+[validation report](docs/simulator/validation-report.md); the
+[write-up](docs/simulator/07-writeup.md) explains the models and their limits.
+
+Run the Rust tests (they include parity checks against RISE 1.x):
+
+```powershell
+cargo test --workspace --release
+```
+
+---
+
 ## Project Status
 
 - ✅ Domain models (Engine, Nozzle, OperatingPoint)
