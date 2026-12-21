@@ -7,6 +7,7 @@
 //!
 //! Arguments are parsed by hand: three flags don't justify a dependency.
 
+mod study;
 
 use rise_core::engine::EngineModel;
 use rise_core::simulation::run_simulation;
@@ -39,7 +40,11 @@ options:
                         to this program, otherwise the built-in tables
   --nozzle              Also print the nozzle contour, flow and altitude
                         summary, and write its plots and CSVs
-  --json FILE           Write the full result as JSON";
+  --json FILE           Write the full result as JSON
+
+studies:
+  rise study --help     Sweeps, Monte Carlo, sensitivities and an
+                        expansion-ratio optimizer";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Thermo {
@@ -191,6 +196,16 @@ fn run(args: &Args) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
+    let all: Vec<String> = std::env::args().skip(1).collect();
+    if all.first().is_some_and(|a| a == "study") {
+        return match study::run(&all[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(msg) => {
+                eprintln!("error: {msg}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     match parse_args(std::env::args().skip(1)) {
         Parsed::Exit(code) => code,
         Parsed::Run(args) => match run(&args) {
