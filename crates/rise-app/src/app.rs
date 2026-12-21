@@ -1,8 +1,9 @@
 //! The RISE desktop simulator UI.
 
 use crate::plot::{self, HLine, Plot, Series};
+use crate::plume::{self, PlumeWorker, Tracers};
 use crate::sim::{FeedSettings, Job, Output, PressMode, ThermalSettings, ThermoChoice, Worker};
-use crate::view3d::{self, Camera, FlowState, Particles, Renderer};
+use crate::view3d::{self, Camera, Renderer};
 use eframe::egui::{self, Align2, Color32, FontId, RichText, Sense, Stroke, Vec2};
 use rise_core::atmosphere::{standard_atmosphere, TOP_M};
 use rise_core::simulation::SimulationInput;
@@ -145,7 +146,8 @@ pub struct RiseApp {
     cutaway: bool,
     show_particles: bool,
     altitude_m: f64,
-    particles: Particles,
+    tracers: Tracers,
+    plume: PlumeWorker,
     particle_buf: Vec<f32>,
     mesh: Arc<Mesh>,
     mesh_gen: u64,
@@ -155,10 +157,54 @@ pub struct RiseApp {
     screenshot: Option<(Instant, f64, PathBuf)>,
 }
 
+/// Engines built into the program: name, file name, contents.
+const ENGINES: [(&str, &str, &str); 7] = [
+    (
+        "NASA RS-25 (Space Shuttle, SLS)",
+        "nasa_rs25.yaml",
+        include_str!("../../../configs/engines/nasa_rs25.yaml"),
+    ),
+    (
+        "NASA F-1 (Saturn V, first stage)",
+        "nasa_f1.yaml",
+        include_str!("../../../configs/engines/nasa_f1.yaml"),
+    ),
+    (
+        "NASA J-2 (Saturn V, upper stages)",
+        "nasa_j2.yaml",
+        include_str!("../../../configs/engines/nasa_j2.yaml"),
+    ),
+    (
+        "NASA RL10A-3-3A (Centaur)",
+        "nasa_rl10a_3_3a.yaml",
+        include_str!("../../../configs/engines/nasa_rl10a_3_3a.yaml"),
+    ),
+    (
+        "SpaceX Merlin 1D (Falcon 9)",
+        "spacex_merlin_1d.yaml",
+        include_str!("../../../configs/engines/spacex_merlin_1d.yaml"),
+    ),
+    (
+        "SpaceX Merlin Vacuum (Falcon 9, second stage)",
+        "spacex_merlin_vacuum.yaml",
+        include_str!("../../../configs/engines/spacex_merlin_vacuum.yaml"),
+    ),
+    (
+        "SpaceX Raptor (Super Heavy, 2019)",
+        "spacex_raptor.yaml",
+        include_str!("../../../configs/engines/spacex_raptor.yaml"),
+    ),
+];
+
+/// Engine files of the user's own in `configs/engines`.
 fn list_configs() -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = std::fs::read_dir("configs/engines")
         .map(|d| {
             d.filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| {
+                    let name = p.file_name().unwrap_or_default();
+                    ENGINES.iter().all(|e| name != e.1)
+                })
                 .filter(|p| p.extension().is_some_and(|x| x == "yaml" || x == "yml"))
                 .collect()
         })
@@ -167,36 +213,26 @@ fn list_configs() -> Vec<PathBuf> {
     v
 }
 
-fn default_request() -> SimulationInput {
-    parse_engine_config(
-        "name: demo\noxidizer: LOX\nfuel: RP1\nmixture_ratio: 2.3\nthroat_area_m2: 0.0008\nexit_area_m2: 0.0064\n\
-         chamber_pressure_pa: 3000000.0\nambient_pressure_pa: 101325.0\nmass_flow_kg_s: 2.5\ncharacteristic_length_m: 1.1\n\
-         contraction_ratio: 4.0\nconvergent_half_angle_deg: 30.0\ndivergent_half_angle_deg: 15.0\nnozzle_length_method: \"80_percent_bell\"\n\
-         burn_time_s: 5.0\ntime_step_s: 0.0005\npropellant_mass_kg: 12.0\nmin_chamber_pressure_pa: 500000.0\n",
-        "built-in",
-    )
-    .expect("built-in demo config is valid")
-}
-
 impl RiseApp {
     pub fn new(cc: &eframe::CreationContext<'_>, args: Args) -> Self {
         let ctx = cc.egui_ctx.clone();
         let worker = Worker::spawn(move || ctx.request_repaint());
+        let ctx = cc.egui_ctx.clone();
+        let plume = PlumeWorker::spawn(move || ctx.request_repaint());
         let configs = list_configs();
-        let (req, path, status) = match args.config.clone().or_else(|| configs.first().cloned()) {
+        let (name, file, yaml) = ENGINES[0];
+        let built_in = parse_engine_config(yaml, file).expect("built-in engines are valid");
+        let built_in_path = format!("configs/engines/{file}");
+        let (req, path, status) = match args.config.clone() {
             Some(p) => match load_engine_config(&p) {
                 Ok(r) => (
                     r,
                     p.display().to_string(),
                     format!("Loaded {}", p.display()),
                 ),
-                Err(e) => (default_request(), p.display().to_string(), e.to_string()),
+                Err(e) => (built_in, p.display().to_string(), e.to_string()),
             },
-            None => (
-                default_request(),
-                "configs/engines/demo.yaml".into(),
-                "Built-in demo engine".into(),
-            ),
+            None => (built_in, built_in_path, name.to_owned()),
         };
         let thermal = ThermalSettings {
             coolant: coolant_for(req.fuel.as_deref()),
@@ -243,7 +279,8 @@ impl RiseApp {
             cutaway: true,
             show_particles: true,
             altitude_m: 0.0,
-            particles: Particles::new(),
+            tracers: Tracers::new(),
+            plume,
             particle_buf: Vec::new(),
             mesh: Arc::new(Mesh::default()),
             mesh_gen: 0,
@@ -318,7 +355,7 @@ impl RiseApp {
                             p.x_m[0] as f32,
                             p.x_m[p.len() - 1] as f32,
                             r,
-                            view3d::PLUME_DIAMETERS * de,
+                            plume::SHOWN_RADII as f32 * 0.5 * de,
                         ));
                     }
                     self.sim_error = None;
@@ -344,17 +381,24 @@ impl RiseApp {
 
     fn load(&mut self, p: &Path) {
         match load_engine_config(p) {
-            Ok(r) => {
-                self.thermal.coolant = coolant_for(r.fuel.as_deref());
-                self.req = r;
-                self.path = p.display().to_string();
-                self.status = format!("Loaded {}", p.display());
-                self.camera = None;
-                self.t = 0.0;
-                self.submit();
-            }
+            Ok(r) => self.open(
+                r,
+                p.display().to_string(),
+                format!("Loaded {}", p.display()),
+            ),
             Err(e) => self.status = e.to_string(),
         }
+    }
+
+    /// Show another engine.
+    fn open(&mut self, r: SimulationInput, path: String, status: String) {
+        self.thermal.coolant = coolant_for(r.fuel.as_deref());
+        self.req = r;
+        self.path = path;
+        self.status = status;
+        self.camera = None;
+        self.t = 0.0;
+        self.submit();
     }
 
     fn save(&mut self) {
@@ -431,29 +475,40 @@ impl RiseApp {
         ui.horizontal(|ui| {
             ui.heading(RichText::new("RISE").strong());
             ui.separator();
-            ui.label("Config");
-            ui.add(egui::TextEdit::singleline(&mut self.path).desired_width(260.0));
+            ui.label("Engine");
             let mut pick = None;
-            egui::ComboBox::from_id_salt("configs")
-                .selected_text("examples")
+            egui::ComboBox::from_id_salt("engines")
+                .selected_text("choose…")
+                .height(320.0)
                 .show_ui(ui, |ui| {
-                    for c in &self.configs {
+                    for (i, (name, file, _)) in ENGINES.iter().enumerate() {
                         if ui
-                            .selectable_label(
-                                false,
-                                c.file_name()
-                                    .map(|f| f.to_string_lossy().to_string())
-                                    .unwrap_or_default(),
-                            )
+                            .selectable_label(self.path.ends_with(file), *name)
                             .clicked()
                         {
-                            pick = Some(c.clone());
+                            pick = Some(i);
+                        }
+                    }
+                    if !self.configs.is_empty() {
+                        ui.separator();
+                    }
+                    for (i, c) in self.configs.iter().enumerate() {
+                        let file = c.file_name().unwrap_or_default().to_string_lossy();
+                        if ui.selectable_label(false, file).clicked() {
+                            pick = Some(ENGINES.len() + i);
                         }
                     }
                 });
-            if let Some(p) = pick {
-                self.load(&p);
+            if let Some(i) = pick {
+                if let Some((name, file, yaml)) = ENGINES.get(i) {
+                    let r = parse_engine_config(yaml, file).expect("built-in engines are valid");
+                    self.open(r, format!("configs/engines/{file}"), (*name).to_owned());
+                } else {
+                    let p = self.configs[i - ENGINES.len()].clone();
+                    self.load(&p);
+                }
             }
+            ui.add(egui::TextEdit::singleline(&mut self.path).desired_width(230.0));
             if ui.button("Load").clicked() {
                 let p = PathBuf::from(&self.path);
                 self.load(&p);
@@ -1416,7 +1471,7 @@ impl RiseApp {
                 p.x_m[0] as f32,
                 p.x_m[p.len() - 1] as f32,
                 r,
-                view3d::PLUME_DIAMETERS * de,
+                plume::SHOWN_RADII as f32 * 0.5 * de,
             ));
         }
 
@@ -1463,24 +1518,28 @@ impl RiseApp {
         };
         let plume = model.plume(pa_eff);
         let perf = model.performance(pa);
-        if self.show_particles {
-            let p = &model.profile;
-            let max_m = p.mach.iter().cloned().fold(0.0, f64::max) as f32;
-            let state = FlowState {
-                x: &p.x_m,
-                r: &p.r_m,
-                velocity: &p.velocity_m_s,
-                mach: &p.mach,
-                throttle,
-                boundary_deg: plume.boundary_angle_deg as f32,
-                jet_mach: plume.jet_mach as f32,
-                ambient_pa: pa as f32,
-                separation_x: plume.separation_x_m.map(|v| v as f32),
-                max_mach: max_m,
+        // the exhaust needs roughly twice the ambient pressure to be supersonic
+        let running = pc_t > 2.0 * pa.max(1.0);
+        let mut solved = None;
+        if self.show_particles && running {
+            let air = standard_atmosphere(self.altitude_m).density_kg_m3;
+            solved = self
+                .plume
+                .get(o, pa_eff, air / f64::from(throttle.max(1e-3)));
+            let mach = &model.profile.mach;
+            let flow = plume::Flow {
+                engine: plume::engine_key(o),
+                profile: &model.profile,
+                throat: model.contour.throat_index,
+                nozzle: model.field.as_ref(),
+                jet: solved.as_ref().map(|s| &s.jet),
+                gamma: model.gas.gamma,
+                mach_range: (mach[0], mach[mach.len() - 1]),
             };
-            self.particles
-                .step(dt.min(0.05), &state, &mut self.particle_buf, self.cutaway);
+            self.tracers
+                .step(f64::from(dt.min(0.05)), &flow, &mut self.particle_buf);
         } else {
+            self.tracers.clear();
             self.particle_buf.clear();
         }
         let ppp = ui.ctx().pixels_per_point();
@@ -1492,6 +1551,9 @@ impl RiseApp {
             view,
             particles: self.particle_buf.clone(),
             point_px,
+            plume: solved.clone().map(|s| (s, throttle.min(1.0))),
+            eye: cam.eye(),
+            target_x: cam.target[0],
         };
         ui.painter()
             .add(view3d::callback(rect, self.renderer.clone(), frame));
@@ -1595,7 +1657,24 @@ impl RiseApp {
                 Color32::from_gray(230),
             );
         }
-        painter.text(rect.left_bottom() + Vec2::new(10.0, -8.0), Align2::LEFT_BOTTOM, "drag: orbit · wheel: zoom · double-click: reset · flow particle speed is compressed in the chamber", FontId::proportional(11.0), Color32::from_gray(150));
+        let status = if solved.is_none() && self.plume.busy() {
+            "computing the exhaust flow · "
+        } else if solved.as_ref().is_some_and(|s| !s.refined) || self.plume.busy() {
+            "refining the exhaust flow · "
+        } else {
+            ""
+        };
+        painter.text(
+            rect.left_bottom() + Vec2::new(10.0, -8.0),
+            Align2::LEFT_BOTTOM,
+            format!(
+                "drag: orbit · wheel: zoom · double-click: reset · {status}tracers move with the \
+                 computed gas velocity, {:.0}× slower than real",
+                Tracers::slowdown(&model.profile)
+            ),
+            FontId::proportional(11.0),
+            Color32::from_gray(150),
+        );
         painter.rect_stroke(
             rect,
             0.0,
@@ -1632,7 +1711,7 @@ impl RiseApp {
             poke = true;
         }
         if el >= b.seconds {
-            let json = bench_json(b);
+            let json = bench_json(b, &self.plume.solve_ms);
             let _ = std::fs::write(&b.out, json);
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
@@ -1662,7 +1741,7 @@ fn pct(v: &[f64], q: f64) -> f64 {
     s[((s.len() - 1) as f64 * q).round() as usize]
 }
 
-fn bench_json(b: &Bench) -> String {
+fn bench_json(b: &Bench, plume_ms: &[f64]) -> String {
     let frames = |v: &[f64], skip: usize| -> String {
         let iv = &v[skip.min(v.len())..];
         let mean = iv.iter().sum::<f64>() / iv.len().max(1) as f64;
@@ -1679,7 +1758,7 @@ fn bench_json(b: &Bench) -> String {
         )
     };
     format!(
-        "{{\"seconds\":{:.2},\"first_ui_ms\":{:.1},\"playback\":{},\"editing\":{},\"cpu_per_frame_ms\":{{\"mean\":{:.3},\"p99\":{:.3}}},\"slider_to_result_ms\":{{\"n\":{},\"p50\":{:.2},\"p99\":{:.2},\"max\":{:.2}}},\"pipeline_compute_ms\":{{\"p50\":{:.2},\"max\":{:.2}}}}}\n",
+        "{{\"seconds\":{:.2},\"first_ui_ms\":{:.1},\"playback\":{},\"editing\":{},\"cpu_per_frame_ms\":{{\"mean\":{:.3},\"p99\":{:.3}}},\"slider_to_result_ms\":{{\"n\":{},\"p50\":{:.2},\"p99\":{:.2},\"max\":{:.2}}},\"pipeline_compute_ms\":{{\"p50\":{:.2},\"max\":{:.2}}},\"plume_solve_ms\":{{\"n\":{},\"p50\":{:.0},\"max\":{:.0}}}}}\n",
         b.start.elapsed().as_secs_f64(),
         b.first_ui_ms,
         frames(&b.intervals_ms, 60),
@@ -1692,6 +1771,9 @@ fn bench_json(b: &Bench) -> String {
         pct(&b.latencies_ms, 1.0),
         pct(&b.compute_ms, 0.5),
         pct(&b.compute_ms, 1.0),
+        plume_ms.len(),
+        pct(plume_ms, 0.5),
+        pct(plume_ms, 1.0),
     )
 }
 

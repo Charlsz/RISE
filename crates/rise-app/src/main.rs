@@ -17,6 +17,7 @@
 mod app;
 mod pid;
 mod plot;
+mod plume;
 mod png;
 mod sim;
 mod view3d;
