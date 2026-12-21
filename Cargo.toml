@@ -2,7 +2,7 @@
 # frozen reference implementation; see docs/simulator/ for the plan.
 [workspace]
 resolver = "2"
-members = ["crates/rise-core", "crates/rise-thermo"]
+members = ["crates/rise-core", "crates/rise-thermo", "crates/rise-io"]
 exclude = ["research/spikes/gui-renderer", "research/spikes/cea-ffi"]
 
 [workspace.package]
