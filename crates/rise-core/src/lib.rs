@@ -11,10 +11,14 @@
 //! operation order as the Python code, even where a different order would
 //! read more naturally. The golden tests in `tests/golden.rs` check that.
 
+pub mod atmosphere;
 pub mod constants;
+pub mod engine;
 pub mod error;
 pub mod flow;
 pub mod geometry;
+pub mod nozzle;
+pub mod performance;
 pub mod simulation;
 pub mod thrust;
 pub mod transient;
