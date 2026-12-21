@@ -1,0 +1,28 @@
+# J-2 (Saturn V second and third stages)
+#
+# Published: throat area 170.4 in2, chamber 18.6 in across, L* 24.6 in, area ratio 27.5
+# (enginehistory.org, J-2 page); pc 763 psia, O/F 5.5, vacuum thrust 230,000 lbf, Isp 421 s
+# (425 s on the Purdue page).
+# Estimated: bell length fraction, convergent angle.
+# Computed: mass_flow_kg_s, the ideal flow through this throat at this pressure.
+
+name: nasa-j2
+oxidizer: LOX
+fuel: LH2
+mixture_ratio: 5.5
+throat_area_m2: 0.10994
+exit_area_m2: 3.02335
+chamber_pressure_pa: 5261000.0
+ambient_pressure_pa: 101325.0
+mass_flow_kg_s: 247.55
+characteristic_length_m: 0.625
+contraction_ratio: 1.594
+convergent_half_angle_deg: 30.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "80_percent_bell"
+initial_chamber_pressure_pa: 5261000.0
+burn_time_s: 10.0
+time_step_s: 0.0005
+propellant_mass_kg: 2475.5
+min_chamber_pressure_pa: 500000.0
+mass_flow_decay_model: "constant"

@@ -66,6 +66,7 @@ YAML config ─► rise-io (parse + validate) ─► EngineSpec
 |---|---|
 | **Repaint on demand** (egui default) | 0% CPU when idle, as measured in the spike. Only playback asks for continuous frames, capped at 60 fps (30 fps in a battery-saver option). |
 | **Solve on a worker thread** | A slider change starts a solve on one background thread. The UI never blocks. A newer request cancels the stale one. |
+| **Solve the exhaust on a second thread** | A solution takes about 2 s, with a coarse preview after about 0.1 s. The last 12 are kept, and a new engine cancels the running one. |
 | **Debounce sliders** (~50 ms) | Dragging a slider doesn't start 60 solves a second. |
 | **Downsample for drawing** | A 20,000-step transient is drawn with at most ~2 points per screen pixel (min/max bucketing), so the line never loses its peaks. Full data stays available for export. |
 | **One allocation per run** | Transient states go into a `Vec` sized ahead of time (`burn_time / dt`). 20,000 steps × 6 `f64` = about 1 MB. |
@@ -89,9 +90,11 @@ example).
    station in a 1D texture of 256 texels. The fragment shader looks up each
    vertex by its axial position, so changing the colored field means uploading
    about 1 KB, not rebuilding the mesh.
-4. **Plume:** a GPU-instanced particle system (≤ 5,000 particles, about
-   80 KB). Its spread angle and shock-diamond spacing come from the
-   exit/ambient pressure ratio computed in `plume`.
+4. **Exhaust:** `rise_core::jet` solves the flow; the view only shows it. About
+   2,350 points (75 KB per frame) move with the solved velocity, all slowed by
+   one factor that is shown on screen. The glow is a strip along the axis with
+   the light integrated along each line of sight (Wien's law at 600 nm,
+   automatic exposure); it goes to the GPU once per solution.
 5. **Playback:** the transient timeline drives chamber pressure, and with it
    the plume intensity and the colors. Scrubbing the timeline only changes a
    few uniforms.

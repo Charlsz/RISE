@@ -73,7 +73,7 @@ pub fn present_nozzle(m: &EngineModel) -> String {
     for (h, perf, pl) in m.altitude_sweep(80_000.0, 9) {
         let mut state = pl.state.label().to_owned();
         if let Some(x) = pl.separation_x_m {
-            let _ = write!(state, ", separates at x = {x:.3} m (Summerfield)");
+            let _ = write!(state, ", separates at x = {x:.3} m (Schmucker)");
         }
         if pl.state != ExpansionState::Ideal || pl.ambient_pressure_pa == 0.0 {
             let _ = write!(state, ", plume edge {:+.0}°", pl.boundary_angle_deg);

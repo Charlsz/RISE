@@ -49,4 +49,4 @@ outputs) and `thermo_tables/` (CEA tables and accuracy samples).
 written, see [05-performance-budget.md](05-performance-budget.md). Status per
 phase: [04-roadmap.md](04-roadmap.md#status).
 
-![The 3D view: cutaway coloured by Mach number, flow and plume particles](img/app-3d.png)
+![The 3D view: cutaway coloured by Mach number, RS-25 at sea level with its computed exhaust](img/app-3d.png)

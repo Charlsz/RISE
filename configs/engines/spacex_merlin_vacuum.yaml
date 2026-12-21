@@ -1,0 +1,29 @@
+# Merlin 1D Vacuum (Falcon 9 second stage)
+#
+# Published: area ratio 165, Isp 348 s, 981 kN for the current version (SpaceX figures via
+# Wikipedia).
+# Assumed: throat and chamber pressure of the 2013 Merlin 1D, so the thrust is for that
+# rating, not the current 981 kN; third-party O/F 2.38.
+# Area ratio 165 is above the end of Rao's chart (100): the bell angles are extrapolated.
+# Computed: mass_flow_kg_s, the ideal flow through this throat at this pressure.
+
+name: spacex-merlin-vacuum
+oxidizer: LOX
+fuel: RP1
+mixture_ratio: 2.38
+throat_area_m2: 0.04155
+exit_area_m2: 6.85575
+chamber_pressure_pa: 9700000.0
+ambient_pressure_pa: 0.0
+mass_flow_kg_s: 222.28
+characteristic_length_m: 1.1
+contraction_ratio: 2.2
+convergent_half_angle_deg: 30.0
+divergent_half_angle_deg: 15.0
+nozzle_length_method: "80_percent_bell"
+initial_chamber_pressure_pa: 9700000.0
+burn_time_s: 10.0
+time_step_s: 0.0005
+propellant_mass_kg: 2222.8
+min_chamber_pressure_pa: 500000.0
+mass_flow_decay_model: "constant"

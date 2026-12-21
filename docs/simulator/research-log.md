@@ -385,3 +385,34 @@ Dittus–Boelter and Blasius friction.
 - `docs/simulator/validation-report.md` is generated from the test suite
   (`tools/validation/make_report.py`): every check prints one machine-readable
   line.
+
+### Real engines and a solved exhaust (2026-12-21)
+
+- **Engine data.** Sources are in the header of each file in `configs/engines`.
+  Two published sets don't agree with themselves and were not used as they
+  stand:
+  - Raptor 2's 230 t (sea level) and 258 t (vacuum) belong to different
+    nozzles: the difference would need twice the published exit area. The file
+    uses the 2019 booster engine, whose throat (221.6 mm), exit (1.3 m) and
+    area ratio (34.34) agree.
+  - Merlin 1D's 845/914 kN is for a chamber pressure that was not published.
+    The 2013 rating (5885/6672 kN for nine engines) fits 9.7 MPa.
+- **Result.** Isp is 2.3–4.5% above the published value for RS-25, RL10 and
+  Raptor, and 5.9–10.6% above it for F-1, J-2 and Merlin. Thrust is within 8%.
+- **Separation.** Summerfield's 0.4 predicted separation in the RS-25 at sea
+  level, which runs full in reality. Schmucker's criterion on the 2D wall
+  pressure gets all seven engines right.
+- **First Mach-disk "pass" was luck.** The position moved with the iteration
+  count, the grid and the region length. The causes and fixes are in the
+  write-up. Now 1.043 and 1.038 of the correlation on two grids (p0/pa = 20),
+  1.091 and 1.088 at p0/pa = 40. The final version stops iterating sooner and
+  gives 1.071 and 1.091.
+- **Marching start.** Starting at Mach 1.05 in the throat plane failed on fine
+  grids and passed 0.2% too little mass. Starting where the area matches Mach 1.1
+  works on 16 to 96 cells and moved the 15° cone's divergence factor from 0.979
+  to 0.983 (theory 0.983).
+- **Speed.** Rewriting the inner loops in single precision, without branches,
+  made the jet four times faster with the same results.
+- **Memory measurements.** The working set (about 220 MB) is mostly the shared
+  graphics driver and is the same before and after this change; the budgets use
+  private memory.

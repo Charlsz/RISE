@@ -102,11 +102,14 @@ fn interp_row(row: &[f64; 8], eps: f64) -> f64 {
 /// length fraction: linear in ln ε along the chart, linear in the fraction
 /// between the 60/80/90 % curves.
 ///
-/// Valid for ε in [4, 100] and fraction in [0.6, 0.9]; outside, an error.
+/// Valid for ε in [4, 100] and fraction in [0.6, 0.9]. From ε = 100 to 200 the
+/// chart's last values are kept (its curves are nearly flat there), so that
+/// upper-stage engines can be modelled; that part is an extrapolation. Outside,
+/// an error.
 pub fn rao_angles(expansion_ratio: f64, fraction: f64) -> Result<(f64, f64), CoreError> {
-    if !(4.0..=100.0).contains(&expansion_ratio) {
+    if !(4.0..=200.0).contains(&expansion_ratio) {
         return Err(CoreError::OutOfRange(format!(
-            "Rao bell angles are tabulated for area ratios 4–100, got {expansion_ratio:.3}; use a conical nozzle"
+            "Rao bell angles are tabulated for area ratios 4–100 (held up to 200), got {expansion_ratio:.3}; use a conical nozzle"
         )));
     }
     if !(0.6..=0.9).contains(&fraction) {
@@ -114,6 +117,7 @@ pub fn rao_angles(expansion_ratio: f64, fraction: f64) -> Result<(f64, f64), Cor
             "bell length fraction must be 0.6–0.9 (Rao chart), got {fraction}"
         )));
     }
+    let expansion_ratio = expansion_ratio.min(100.0);
     let j = if fraction <= 0.8 { 0 } else { 1 };
     let w = (fraction - RAO_FRACTIONS[j]) / (RAO_FRACTIONS[j + 1] - RAO_FRACTIONS[j]);
     let lerp = |t: &[[f64; 8]; 3]| {
@@ -469,6 +473,8 @@ mod tests {
     #[test]
     fn out_of_chart_is_an_error() {
         assert!(rao_angles(2.0, 0.8).is_err());
+        assert!(rao_angles(201.0, 0.8).is_err());
+        assert_eq!(rao_angles(165.0, 0.8), rao_angles(100.0, 0.8));
         assert!(rao_angles(10.0, 1.0).is_err());
     }
 }

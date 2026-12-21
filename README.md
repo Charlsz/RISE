@@ -220,14 +220,19 @@ the known limits.
 ### Desktop app
 
 ```powershell
-.\target\release\rise-app.exe --config configs/engines/pressure_fed_test.yaml
+.\target\release\rise-app.exe
 ```
 
-Parameter panel, live plots, a 3D engine with cutaway, flow colouring and
-plume, an altitude slider, a timeline, an animated feed-system diagram and wall
+Pick a real engine (NASA RS-25, F-1, J-2, RL10A-3-3A; SpaceX Merlin 1D, Merlin
+Vacuum, Raptor) or your own. The 3D view solves the exhaust as you watch: shock
+diamonds, Mach disks and high-altitude plumes come from the gas-dynamics
+equations, and the moving points follow the computed gas velocity.
+
+Also: parameter panel, live plots, cutaway and flow colouring, an altitude slider, a timeline, an animated feed-system diagram and wall
 heat transfer. On the reference laptop (i5-1135G7,
-8 GB, Iris Xe): 73 MB private RAM idle, 60 fps at 23.5% of one core, 34 ms
-from an edit to new results, 7.5 MB program. Guide:
+8 GB, Iris Xe): 73 MB private RAM idle, 60 fps at about 21% of one core, 33 ms
+from an edit to new results and about 2 s for a new exhaust solution in the
+background, 7.6 MB program. Guide:
 [docs/simulator/06-user-guide.md](docs/simulator/06-user-guide.md).
 
 ![RISE 3D view](docs/simulator/img/app-3d.png)

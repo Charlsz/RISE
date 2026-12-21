@@ -20,6 +20,11 @@ RISE 1.x (Python) is unchanged and frozen as the reference implementation.
   coupled to the chamber
 - Wall heat transfer: Bartz heat flux and regenerative cooling, with warnings
   when a wall or coolant limit is exceeded
+- Exhaust solver: 2D supersonic nozzle flow and an axisymmetric free jet with
+  shocks and turbulent mixing (`rise_core::jet`)
+- 3D view: moving points and glow computed from that flow
+- Engine files for RS-25, F-1, J-2, RL10A-3-3A, Merlin 1D, Merlin Vacuum and
+  Raptor, checked against published thrust and Isp
 - `rise study`: sweeps, Monte Carlo, sensitivities and an expansion-ratio
   optimizer
 - `rise-app`: desktop simulator with a 3D engine, live plots, feed-system
@@ -28,6 +33,11 @@ RISE 1.x (Python) is unchanged and frozen as the reference implementation.
 - Generated validation report, app budget measurements, a write-up and a docs
   site (`mkdocs.yml`)
 - CI for Rust on Windows and Linux, including binary-size budgets
+
+### Changed
+- Flow separation uses Schmucker's criterion on the 2D wall pressure instead of
+  a fixed 0.4·pₐ, which wrongly predicted separation in the RS-25 at sea level.
+- Rao bell angles are held constant for area ratios from 100 to 200.
 
 ### Known limits
 - The p99 frame-interval budget (B12) is not met as written: 19.4 ms against

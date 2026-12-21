@@ -18,6 +18,7 @@ pub mod error;
 pub mod feed;
 pub mod flow;
 pub mod geometry;
+pub mod jet;
 pub mod nozzle;
 pub mod performance;
 pub mod simulation;

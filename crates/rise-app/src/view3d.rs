@@ -5,17 +5,17 @@
 //!   field (Mach, pressure, temperature, wall temperature, heat flux) with a
 //!   viridis colour map, the rest is lit copper.
 //! - Cutaway removes a 90° wedge so the inside and the flow are visible.
-//! - Particles: flow particles move through the chamber and nozzle at a speed
-//!   that follows the local gas velocity (compressed in the chamber so they
-//!   don't stand still), coloured by local Mach; plume particles leave the
-//!   exit along the jet boundary angle, with shock-cell brightness bands at
-//!   Pack's spacing L ≈ 1.22·√(Mj² − 1)·De in atmosphere.
+//! - Tracers and glow come from [`crate::plume`]: points carried by the solved
+//!   flow, and a strip along the axis, always turned to the camera, with the
+//!   light of the exhaust integrated along each line of sight.
 //!
-//! GPU work per frame: one indexed draw (~40 k triangles) and one point draw
-//! (≤ 2 500 points); the particle buffer (80 KB) is re-uploaded each frame.
+//! GPU work per frame: one indexed draw for the wall (~40 k triangles), one for
+//! the glow (~18 k, uploaded once per solution) and one point draw (≤ 2 400
+//! points, 75 KB re-uploaded each frame).
 
 #![allow(unsafe_code)] // glow (OpenGL) calls are `unsafe`; they're confined to this module.
 
+use crate::plume::Solved;
 use eframe::egui_glow;
 use eframe::glow::{self, HasContext};
 use rise_io::mesh::Mesh;
@@ -176,6 +176,27 @@ void main() {
 }
 "#;
 
+// The strip spans the axis and the direction across it that faces the camera.
+// Seen at an angle, a line of sight is longer by 1/sin(angle to the axis).
+const GLOW_VS: &str = r#"
+layout(location = 0) in vec2 a_xs;
+layout(location = 1) in vec3 a_col;
+uniform mat4 u_mvp;
+uniform vec3 u_side;
+uniform float u_gain;
+out vec3 v_col;
+void main() {
+    gl_Position = u_mvp * vec4(vec3(a_xs.x, 0.0, 0.0) + a_xs.y * u_side, 1.0);
+    v_col = a_col * u_gain;
+}
+"#;
+
+const GLOW_FS: &str = r#"
+in vec3 v_col;
+out vec4 o_col;
+void main() { o_col = vec4(v_col, 1.0); }
+"#;
+
 /// GPU resources; lives behind a mutex shared with the paint callback.
 pub struct Renderer {
     mesh_prog: glow::Program,
@@ -187,6 +208,11 @@ pub struct Renderer {
     mesh_generation: u64,
     pt_vao: glow::VertexArray,
     pt_vbo: glow::Buffer,
+    glow_prog: glow::Program,
+    glow_vao: glow::VertexArray,
+    glow_vbo: glow::Buffer,
+    glow_ibo: glow::Buffer,
+    glow_serial: u64,
 }
 
 fn compile(gl: &glow::Context, header: &str, vs: &str, fs: &str) -> Result<glow::Program, String> {
@@ -220,6 +246,7 @@ impl Renderer {
         let header = "#version 330 core";
         let mesh_prog = compile(gl, header, MESH_VS, MESH_FS)?;
         let pt_prog = compile(gl, header, PT_VS, PT_FS)?;
+        let glow_prog = compile(gl, header, GLOW_VS, GLOW_FS)?;
         unsafe {
             let mesh_vao = gl.create_vertex_array()?;
             let mesh_vbo = gl.create_buffer()?;
@@ -245,6 +272,16 @@ impl Renderer {
             gl.vertex_attrib_pointer_f32(1, 4, glow::FLOAT, false, stride, 12);
             gl.enable_vertex_attrib_array(2);
             gl.vertex_attrib_pointer_f32(2, 1, glow::FLOAT, false, stride, 28);
+            let glow_vao = gl.create_vertex_array()?;
+            let glow_vbo = gl.create_buffer()?;
+            let glow_ibo = gl.create_buffer()?;
+            gl.bind_vertex_array(Some(glow_vao));
+            gl.bind_buffer(glow::ARRAY_BUFFER, Some(glow_vbo));
+            gl.bind_buffer(glow::ELEMENT_ARRAY_BUFFER, Some(glow_ibo));
+            gl.enable_vertex_attrib_array(0);
+            gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 5 * 4, 0);
+            gl.enable_vertex_attrib_array(1);
+            gl.vertex_attrib_pointer_f32(1, 3, glow::FLOAT, false, 5 * 4, 8);
             gl.bind_vertex_array(None);
             Ok(Self {
                 mesh_prog,
@@ -256,6 +293,11 @@ impl Renderer {
                 mesh_generation: u64::MAX,
                 pt_vao,
                 pt_vbo,
+                glow_prog,
+                glow_vao,
+                glow_vbo,
+                glow_ibo,
+                glow_serial: 0,
             })
         }
     }
@@ -323,6 +365,52 @@ impl Renderer {
             gl.bind_vertex_array(Some(self.mesh_vao));
             gl.draw_elements(glow::TRIANGLES, self.mesh_count, glow::UNSIGNED_INT, 0);
 
+            if let Some((plume, gain)) = &f.plume {
+                gl.bind_vertex_array(Some(self.glow_vao));
+                if self.glow_serial != plume.serial {
+                    gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.glow_vbo));
+                    let (v, i) = (&plume.glow.vertices, &plume.glow.indices);
+                    gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes(v), glow::STATIC_DRAW);
+                    gl.buffer_data_u8_slice(
+                        glow::ELEMENT_ARRAY_BUFFER,
+                        bytes_u32(i),
+                        glow::STATIC_DRAW,
+                    );
+                    self.glow_serial = plume.serial;
+                }
+                // across the axis, facing the camera
+                let (y, z) = (f.eye[1], f.eye[2]);
+                let across = (y * y + z * z).sqrt().max(1e-6);
+                let distance = ((f.eye[0] - f.target_x).powi(2) + across * across).sqrt();
+                let gain = gain * (distance / across).min(2.0);
+                gl.enable(glow::BLEND);
+                gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_COLOR);
+                gl.depth_mask(false);
+                gl.use_program(Some(self.glow_prog));
+                gl.uniform_matrix_4_f32_slice(
+                    gl.get_uniform_location(self.glow_prog, "u_mvp").as_ref(),
+                    false,
+                    &f.mvp,
+                );
+                gl.uniform_3_f32(
+                    gl.get_uniform_location(self.glow_prog, "u_side").as_ref(),
+                    0.0,
+                    z / across,
+                    -y / across,
+                );
+                gl.uniform_1_f32(
+                    gl.get_uniform_location(self.glow_prog, "u_gain").as_ref(),
+                    gain,
+                );
+                gl.draw_elements(
+                    glow::TRIANGLES,
+                    plume.glow.indices.len() as i32,
+                    glow::UNSIGNED_INT,
+                    0,
+                );
+                gl.depth_mask(true);
+            }
+
             if !f.particles.is_empty() {
                 gl.enable(glow::PROGRAM_POINT_SIZE);
                 gl.enable(glow::BLEND);
@@ -360,6 +448,10 @@ impl Renderer {
             gl.delete_buffer(self.mesh_vbo);
             gl.delete_buffer(self.mesh_ibo);
             gl.delete_buffer(self.pt_vbo);
+            gl.delete_program(self.glow_prog);
+            gl.delete_vertex_array(self.glow_vao);
+            gl.delete_buffer(self.glow_vbo);
+            gl.delete_buffer(self.glow_ibo);
         }
     }
 }
@@ -383,6 +475,11 @@ pub struct Frame {
     /// x y z r g b a size, per particle.
     pub particles: Vec<f32>,
     pub point_px: f32,
+    /// The exhaust and its brightness (chamber pressure over design).
+    pub plume: Option<(Arc<Solved>, f32)>,
+    /// Camera position and the axial position it looks at.
+    pub eye: [f32; 3],
+    pub target_x: f32,
 }
 
 /// Build the egui paint callback for one frame.
@@ -444,206 +541,21 @@ impl Camera {
         }
     }
 
-    pub fn matrices(&self, aspect: f32) -> (Mat4, Mat4) {
+    pub fn eye(&self) -> [f32; 3] {
         let d = self.zoom * self.size;
-        let eye = [
+        [
             self.target[0] + d * self.pitch.cos() * self.yaw.sin(),
             self.target[1] + d * self.pitch.sin(),
             self.target[2] + d * self.pitch.cos() * self.yaw.cos(),
-        ];
+        ]
+    }
+
+    pub fn matrices(&self, aspect: f32) -> (Mat4, Mat4) {
+        let d = self.zoom * self.size;
+        let eye = self.eye();
         let view = look_at(eye, self.target, [0.0, 1.0, 0.0]);
         let proj = perspective(0.75, aspect.max(0.1), d * 0.02, d * 20.0);
         (mul(&proj, &view), view)
-    }
-}
-
-/// Displayed plume length, exit diameters (the camera frames this much).
-pub const PLUME_DIAMETERS: f32 = 6.0;
-
-/// Tiny xorshift PRNG (particles only).
-pub struct Rng(pub u64);
-
-impl Rng {
-    pub fn next_f32(&mut self) -> f32 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        (self.0 >> 40) as f32 / (1u64 << 24) as f32
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-struct Particle {
-    x: f32,
-    /// radius fraction (flow) or absolute radius (plume)
-    r: f32,
-    phi: f32,
-    age: f32,
-    life: f32,
-    /// radial speed / axial speed (plume)
-    slope: f32,
-}
-
-/// Flow-through and plume particles.
-pub struct Particles {
-    rng: Rng,
-    flow: Vec<Particle>,
-    plume: Vec<Particle>,
-}
-
-/// What the particles need from the engine state at this instant.
-pub struct FlowState<'a> {
-    pub x: &'a [f64],
-    pub r: &'a [f64],
-    pub velocity: &'a [f64],
-    pub mach: &'a [f64],
-    /// pc(t)/pc_design: scales the plume intensity (0 = off).
-    pub throttle: f32,
-    /// Jet boundary angle, degrees (negative = necking in).
-    pub boundary_deg: f32,
-    /// Jet Mach (∞ in vacuum).
-    pub jet_mach: f32,
-    /// Ambient pressure, Pa (0 = vacuum).
-    pub ambient_pa: f32,
-    /// If the flow separates inside the nozzle: where.
-    pub separation_x: Option<f32>,
-    pub max_mach: f32,
-}
-
-impl Particles {
-    pub fn new() -> Self {
-        let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
-        let plume = (0..1800)
-            .map(|_| Particle {
-                age: -0.55 * rng.next_f32(),
-                ..Particle::default()
-            })
-            .collect();
-        Self {
-            rng,
-            flow: vec![Particle::default(); 700],
-            plume,
-        }
-    }
-
-    fn interp(xs: &[f64], ys: &[f64], x: f32) -> f32 {
-        crate::plot::sample(xs, ys, f64::from(x)).unwrap_or(0.0) as f32
-    }
-
-    /// Advance by dt seconds and write the vertex data.
-    pub fn step(&mut self, dt: f32, s: &FlowState<'_>, out: &mut Vec<f32>, cutaway: bool) {
-        out.clear();
-        let n = s.x.len();
-        if n < 2 {
-            return;
-        }
-        let (x0, x1) = (s.x[0] as f32, s.x[n - 1] as f32);
-        let len = x1 - x0;
-        let v_exit = s.velocity[n - 1].max(1.0) as f32;
-        let re = s.r[n - 1] as f32;
-        let flow_on = s.throttle > 0.02;
-        let end_x = s.separation_x.unwrap_or(x1);
-        // flow particles: display speed follows u(x)/u_exit, compressed so the
-        // chamber still moves; one pass through the nozzle takes ~1.2 s.
-        for p in &mut self.flow {
-            if p.life <= 0.0 || p.x > x1 {
-                if !flow_on {
-                    continue;
-                }
-                p.x = x0 + self.rng.next_f32() * 0.05 * len;
-                p.r = self.rng.next_f32().sqrt() * 0.92;
-                p.phi = self.rng.next_f32() * std::f32::consts::TAU;
-                if cutaway {
-                    // keep them in the visible wedge more often
-                    p.phi = std::f32::consts::FRAC_PI_2 * self.rng.next_f32() - 0.2
-                        + if self.rng.next_f32() < 0.3 { 3.0 } else { 0.0 };
-                }
-                p.life = 1.0;
-            }
-            let u = Self::interp(s.x, s.velocity, p.x) / v_exit;
-            p.x += dt * len / 1.2 * (0.12 + 0.88 * u) * s.throttle.max(0.15);
-            let rw = Self::interp(s.x, s.r, p.x);
-            let m = Self::interp(s.x, s.mach, p.x) / s.max_mach.max(1e-3);
-            let c = crate::view3d::viridis(m);
-            let a = if p.x > end_x { 0.0 } else { 0.85 };
-            out.extend_from_slice(&[
-                p.x,
-                p.r * rw * p.phi.cos(),
-                p.r * rw * p.phi.sin(),
-                c[0],
-                c[1],
-                c[2],
-                a,
-                0.006 * len.max(0.05),
-            ]);
-        }
-        if !flow_on {
-            return;
-        }
-        // plume
-        let tan = (s.boundary_deg.clamp(-30.0, 50.0)).to_radians().tan();
-        let atm = s.ambient_pa > 1.0 && s.jet_mach.is_finite();
-        let de = 2.0 * re;
-        let cell = if atm {
-            1.22 * (s.jet_mach * s.jet_mach - 1.0).max(0.05).sqrt() * de
-        } else {
-            0.0
-        };
-        // display length (real plumes run many diameters further)
-        let plume_len = if atm {
-            (3.0 + 0.8 * s.jet_mach).min(PLUME_DIAMETERS) * de
-        } else {
-            PLUME_DIAMETERS * de
-        };
-        let speed = plume_len / 0.55;
-        let exit_x = end_x;
-        let exit_r = Self::interp(s.x, s.r, exit_x);
-        for p in &mut self.plume {
-            if p.age < 0.0 {
-                // staggered start, so the jet doesn't begin as one puff
-                p.age += dt;
-                continue;
-            }
-            if p.age >= p.life {
-                p.x = exit_x;
-                p.r = exit_r * self.rng.next_f32().sqrt();
-                p.phi = self.rng.next_f32() * std::f32::consts::TAU;
-                p.age = 0.0;
-                p.life = 0.15 + 0.4 * self.rng.next_f32();
-                p.slope = tan * (p.r / exit_r.max(1e-6)) + 0.05 * (self.rng.next_f32() - 0.5);
-            }
-            p.age += dt;
-            let dx = speed * dt * (0.8 + 0.4 * s.throttle);
-            p.x += dx;
-            // over-expanded jets neck in and then re-expand slowly
-            let travelled = p.x - exit_x;
-            let slope = if p.slope < 0.0 && travelled > 0.5 * de {
-                0.04
-            } else {
-                p.slope
-            };
-            p.r = (p.r + slope * dx).max(0.0);
-            let life = 1.0 - p.age / p.life;
-            let band = if cell > 0.0 {
-                0.55 + 0.45 * (std::f32::consts::PI * travelled / cell).cos().powi(2)
-            } else {
-                1.0
-            };
-            let heat = life.powf(0.7);
-            let col = [1.0, 0.45 + 0.5 * heat, 0.15 + 0.6 * heat * heat];
-            let a = 0.16 * life * band * s.throttle.min(1.0);
-            let size = (0.35 + 0.9 * (1.0 - life)) * 0.35 * de;
-            out.extend_from_slice(&[
-                p.x,
-                p.r * p.phi.cos(),
-                p.r * p.phi.sin(),
-                col[0],
-                col[1],
-                col[2],
-                a,
-                size,
-            ]);
-        }
     }
 }
 
